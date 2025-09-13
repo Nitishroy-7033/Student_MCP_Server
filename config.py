@@ -3,14 +3,16 @@ Configuration file for College Management System MCP Server
 Contains centralized MCP configuration and API settings
 """
 
+import os
 from mcp.server.fastmcp import FastMCP
 
+# Render provides PORT in environment variables
+PORT = int(os.environ.get("PORT", 8000))
 
-# MCP Server Configuration
 mcp = FastMCP(
     name="cms-mcp-server",
-    host="localhost",
-    port=25565,
+    host="0.0.0.0",   # Bind to all network interfaces
+    port=PORT,        # Use Render's assigned port
 )
 
 # API Configuration
