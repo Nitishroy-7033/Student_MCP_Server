@@ -6,33 +6,11 @@ Provides comprehensive fee structure management functionality through API integr
 import httpx
 from typing import List, Dict, Any, Optional
 from mcp.server.fastmcp import FastMCP
+from config import APIConfig, handle_api_response, handle_request_error
 
 
 # Base URL for the Fee Structure Management System API
-BASE_URL = "http://localhost:5298/api/FeeStructure"
-
-
-def handle_api_response(response: httpx.Response) -> Dict[str, Any]:
-    """
-    Handle API response and return appropriate result
-    """
-    try:
-        if response.status_code == 200:
-            return {"success": True, "data": response.json()}
-        elif response.status_code == 201:
-            return {"success": True, "data": response.json(), "message": "Created successfully"}
-        elif response.status_code == 204:
-            return {"success": True, "message": "Deleted successfully"}
-        elif response.status_code == 404:
-            return {"success": False, "error": "Fee structure not found"}
-        elif response.status_code == 400:
-            return {"success": False, "error": "Bad request - Invalid data provided"}
-        else:
-            return {"success": False, "error": f"API returned status code: {response.status_code}"}
-    except httpx.RequestError as e:
-        return {"success": False, "error": f"Network error: {str(e)}"}
-    except Exception as e:
-        return {"success": False, "error": f"Unexpected error: {str(e)}"}
+BASE_URL = APIConfig.FEE_STRUCTURE_API_URL
 
 
 def register_fee_structure_tools(mcp: FastMCP):
@@ -47,11 +25,11 @@ def register_fee_structure_tools(mcp: FastMCP):
             Dict containing success status and list of all fee structures or error message
         """
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(BASE_URL)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Fee Structure Management System: {str(e)}"}
+            return handle_request_error("Fee Structure Management System", e)
 
     @mcp.tool()
     def get_fee_structure_by_id(fee_structure_id: str) -> Dict[str, Any]:
@@ -66,11 +44,11 @@ def register_fee_structure_tools(mcp: FastMCP):
         """
         try:
             url = f"{BASE_URL}/{fee_structure_id}"
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(url)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Fee Structure Management System: {str(e)}"}
+            return handle_request_error("Fee Structure Management System", e)
 
     @mcp.tool()
     def create_fee_structure(
@@ -119,15 +97,15 @@ def register_fee_structure_tools(mcp: FastMCP):
             if due_date:
                 fee_structure_data["dueDate"] = due_date
             
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.post(
                     BASE_URL,
                     json=fee_structure_data,
-                    headers={"Content-Type": "application/json"}
+                    headers=APIConfig.DEFAULT_HEADERS
                 )
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Fee Structure Management System: {str(e)}"}
+            return handle_request_error("Fee Structure Management System", e)
 
     @mcp.tool()
     def update_fee_structure(
@@ -163,7 +141,7 @@ def register_fee_structure_tools(mcp: FastMCP):
             Dict containing success status and updated fee structure data or error message
         """
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 # First, get the current fee structure data
                 current_response = client.get(f"{BASE_URL}/{fee_structure_id}")
                 if current_response.status_code != 200:
@@ -189,11 +167,11 @@ def register_fee_structure_tools(mcp: FastMCP):
                 response = client.put(
                     url,
                     json=update_data,
-                    headers={"Content-Type": "application/json"}
+                    headers=APIConfig.DEFAULT_HEADERS
                 )
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Fee Structure Management System: {str(e)}"}
+            return handle_request_error("Fee Structure Management System", e)
 
     @mcp.tool()
     def delete_fee_structure(fee_structure_id: str) -> Dict[str, Any]:
@@ -208,11 +186,11 @@ def register_fee_structure_tools(mcp: FastMCP):
         """
         try:
             url = f"{BASE_URL}/{fee_structure_id}"
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.delete(url)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Fee Structure Management System: {str(e)}"}
+            return handle_request_error("Fee Structure Management System", e)
 
     @mcp.tool()
     def get_fee_structure_summary() -> Dict[str, Any]:
@@ -223,7 +201,7 @@ def register_fee_structure_tools(mcp: FastMCP):
             Dict containing fee structure statistics and summary information
         """
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(BASE_URL)
                 result = handle_api_response(response)
                 

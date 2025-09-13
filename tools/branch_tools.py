@@ -6,33 +6,11 @@ Provides comprehensive branch management functionality through API integration
 import httpx
 from typing import List, Dict, Any, Optional
 from mcp.server.fastmcp import FastMCP
+from config import APIConfig, handle_api_response, handle_request_error
 
 
 # Base URL for the Branch Management System API
-BASE_URL = "http://localhost:5298/api/Branch"
-
-
-def handle_api_response(response: httpx.Response) -> Dict[str, Any]:
-    """
-    Handle API response and return appropriate result
-    """
-    try:
-        if response.status_code == 200:
-            return {"success": True, "data": response.json()}
-        elif response.status_code == 201:
-            return {"success": True, "data": response.json(), "message": "Created successfully"}
-        elif response.status_code == 204:
-            return {"success": True, "message": "Deleted successfully"}
-        elif response.status_code == 404:
-            return {"success": False, "error": "Branch not found"}
-        elif response.status_code == 400:
-            return {"success": False, "error": "Bad request - Invalid data provided"}
-        else:
-            return {"success": False, "error": f"API returned status code: {response.status_code}"}
-    except httpx.RequestError as e:
-        return {"success": False, "error": f"Network error: {str(e)}"}
-    except Exception as e:
-        return {"success": False, "error": f"Unexpected error: {str(e)}"}
+BASE_URL = APIConfig.BRANCH_API_URL
 
 
 def register_branch_tools(mcp: FastMCP):
@@ -47,11 +25,11 @@ def register_branch_tools(mcp: FastMCP):
             Dict containing success status and list of all branches or error message
         """
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(BASE_URL)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
 
     @mcp.tool()
     def get_branch_by_id(branch_id: str) -> Dict[str, Any]:
@@ -66,16 +44,15 @@ def register_branch_tools(mcp: FastMCP):
         """
         try:
             url = f"{BASE_URL}/{branch_id}"
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(url)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
 
     @mcp.tool()
     def create_branch(
         name: str,
-        description: str,
         course_id: str,
         code: Optional[str] = None
     ) -> Dict[str, Any]:
@@ -84,8 +61,7 @@ def register_branch_tools(mcp: FastMCP):
         
         Args:
             name: Name of the branch
-            description: Description of the branch
-            course_id: ID of the course this branch belongs to
+            courseId: ID of the course this branch belongs to
             code: Branch code (optional)
             
         Returns:
@@ -94,22 +70,21 @@ def register_branch_tools(mcp: FastMCP):
         try:
             branch_data = {
                 "name": name,
-                "description": description,
                 "courseId": course_id
             }
             
             if code:
                 branch_data["code"] = code
             
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.post(
                     BASE_URL,
                     json=branch_data,
-                    headers={"Content-Type": "application/json"}
+                    headers=APIConfig.DEFAULT_HEADERS
                 )
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
 
     @mcp.tool()
     def delete_branch(branch_id: str) -> Dict[str, Any]:
@@ -124,11 +99,11 @@ def register_branch_tools(mcp: FastMCP):
         """
         try:
             url = f"{BASE_URL}/{branch_id}"
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.delete(url)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
 
     @mcp.tool()
     def get_branches_by_course_id(course_id: str) -> Dict[str, Any]:
@@ -143,11 +118,11 @@ def register_branch_tools(mcp: FastMCP):
         """
         try:
             url = f"{BASE_URL}/course/{course_id}"
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(url)
                 return handle_api_response(response)
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
 
     @mcp.tool()
     def get_branch_summary() -> Dict[str, Any]:
@@ -158,7 +133,7 @@ def register_branch_tools(mcp: FastMCP):
             Dict containing branch statistics and summary information
         """
         try:
-            with httpx.Client(timeout=10.0) as client:
+            with httpx.Client(timeout=APIConfig.DEFAULT_TIMEOUT) as client:
                 response = client.get(BASE_URL)
                 result = handle_api_response(response)
                 
@@ -189,4 +164,4 @@ def register_branch_tools(mcp: FastMCP):
                 else:
                     return result
         except httpx.RequestError as e:
-            return {"success": False, "error": f"Failed to connect to Branch Management System: {str(e)}"}
+            return handle_request_error("Branch Management System", e)
